@@ -1,0 +1,915 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<meta name="version" content="v3-20260613">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>訪問診療看護記録 - ちば内科診療所</title>
+<style>
+  :root {
+    --primary: #1a5276; --primary-light: #2e86c1; --accent: #c0392b;
+    --success: #1e8449; --warn: #d68910; --bg: #f4f6f9; --card: #ffffff;
+    --border: #ccd6e0; --text: #1c2833; --subtext: #566573;
+    --ai-bg: #eaf4fb; --warn-bg: #fef9e7; --alert-bg: #fdedec;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'MS Gothic', 'Meiryo', monospace; font-size: 19px; background: var(--bg); color: var(--text); line-height: 1.7; }
+  header { background: var(--primary); color: white; padding: 16px 24px; position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 8px rgba(0,0,0,0.3); }
+  header h1 { font-size: 22px; font-weight: bold; }
+  header .clinic-name { font-size: 14px; opacity: 0.85; }
+  .container { max-width: 900px; margin: 0 auto; padding: 24px 16px 60px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 24px; margin-bottom: 20px; box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
+  .card-title { font-size: 20px; font-weight: bold; color: var(--primary); border-left: 4px solid var(--primary); padding-left: 12px; margin-bottom: 20px; }
+  .card-title .subtitle { font-size: 14px; color: var(--subtext); font-weight: normal; margin-left: 8px; }
+  .form-group { margin-bottom: 18px; }
+  label { display: block; font-size: 18px; font-weight: bold; margin-bottom: 6px; }
+  label .req { color: var(--accent); font-size: 15px; margin-left: 4px; }
+  label .note { font-size: 13px; color: var(--subtext); font-weight: normal; margin-left: 6px; }
+  select, input[type="text"], input[type="date"], input[type="time"], input[type="number"], textarea {
+    width: 100%; font-family: 'MS Gothic', 'Meiryo', monospace; font-size: 19px;
+    padding: 10px 14px; border: 2px solid var(--border); border-radius: 6px;
+    background: white; color: var(--text); -webkit-appearance: none;
+  }
+  select:focus, input:focus, textarea:focus { outline: none; border-color: var(--primary-light); box-shadow: 0 0 0 3px rgba(46,134,193,0.15); }
+  textarea { resize: vertical; min-height: 90px; }
+  .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+  @media (max-width: 600px) { .row-2, .row-3 { grid-template-columns: 1fr; } }
+
+  /* 必須記録ボックス */
+  .required-box {
+    background: #fff8e1; border: 2px solid #f9a825; border-radius: 8px;
+    padding: 14px 18px; margin-bottom: 20px; font-size: 16px;
+  }
+  .required-box .rbox-title { font-weight: bold; color: #e65100; margin-bottom: 6px; font-size: 17px; }
+  .required-box ul { padding-left: 20px; color: var(--text); }
+  .required-box li { margin-bottom: 3px; }
+
+  /* バイタル */
+  .vital-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; margin-top: 8px; }
+  .vital-item label { font-size: 15px; color: var(--subtext); margin-bottom: 4px; }
+  .vital-item input { font-size: 21px; font-weight: bold; text-align: center; padding: 10px 8px; }
+  .vital-item .unit { font-size: 13px; color: var(--subtext); text-align: right; margin-top: 3px; }
+  .vital-item.abnormal input { border-color: var(--accent) !important; background: #fff5f5; color: var(--accent); }
+  .vital-item.warn-v input { border-color: var(--warn) !important; background: #fffbf0; color: var(--warn); }
+
+  /* ラジオ・チェック */
+  .radio-group { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
+  .radio-item { display: flex; align-items: center; gap: 6px; background: var(--bg); border: 2px solid var(--border); border-radius: 6px; padding: 8px 16px; cursor: pointer; font-size: 18px; transition: all 0.15s; user-select: none; }
+  .radio-item input[type="radio"] { width: 20px; height: 20px; accent-color: var(--primary); margin: 0; }
+  .radio-item.selected { border-color: var(--primary); background: #eaf0fa; }
+  .check-group { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
+  .check-item { display: flex; align-items: center; gap: 6px; background: var(--bg); border: 2px solid var(--border); border-radius: 6px; padding: 8px 14px; cursor: pointer; font-size: 18px; user-select: none; }
+  .check-item input[type="checkbox"] { width: 22px; height: 22px; min-width: 22px; accent-color: var(--primary); margin: 0; }
+  .check-item.checked { border-color: var(--primary); background: #eaf0fa; }
+
+  /* 所見パネル */
+  #ai-panel { display: none; border: 2px solid var(--primary-light); border-radius: 10px; background: var(--ai-bg); padding: 20px 24px; margin-top: 16px; }
+  #ai-panel.show { display: block; }
+  #ai-panel.alert-mode { border-color: var(--accent); background: var(--alert-bg); }
+  #ai-panel.warn-mode { border-color: var(--warn); background: var(--warn-bg); }
+  .ai-header { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+  .ai-badge { background: var(--primary); color: white; font-size: 13px; font-weight: bold; padding: 3px 10px; border-radius: 4px; }
+  .ai-badge.alert { background: var(--accent); }
+  .ai-badge.warn { background: var(--warn); }
+  .ai-title { font-size: 19px; font-weight: bold; color: var(--primary); }
+  .ai-sec { margin-bottom: 14px; }
+  .ai-sec-title { font-size: 15px; font-weight: bold; color: var(--subtext); margin-bottom: 6px; }
+  .ai-content { font-size: 18px; line-height: 1.8; white-space: pre-wrap; }
+  .vital-tags { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+  .vtag { font-size: 16px; padding: 4px 12px; border-radius: 20px; font-weight: bold; }
+  .vtag.alert { background: #fdedec; color: var(--accent); border: 1px solid var(--accent); }
+  .vtag.warn { background: #fef9e7; color: var(--warn); border: 1px solid var(--warn); }
+  .vtag.normal { background: #eafaf1; color: var(--success); border: 1px solid var(--success); }
+  .ai-instr { background: white; border: 1px solid var(--border); border-radius: 6px; padding: 14px; font-size: 17px; white-space: pre-wrap; }
+  .ai-loading { display: flex; align-items: center; gap: 12px; padding: 16px 0; color: var(--primary); font-size: 18px; }
+  .spinner { width: 28px; height: 28px; border: 3px solid var(--border); border-top-color: var(--primary); border-radius: 50%; animation: spin 0.8s linear infinite; flex-shrink: 0; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ボタン */
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-family: 'MS Gothic', 'Meiryo', monospace; font-weight: bold; padding: 12px 28px; border-radius: 6px; border: none; cursor: pointer; transition: all 0.15s; }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn-ai { background: var(--primary-light); color: white; width: 100%; font-size: 20px; padding: 14px; }
+  .btn-ai:hover:not(:disabled) { background: var(--primary); }
+  .btn-submit { background: var(--success); color: white; width: 100%; font-size: 21px; padding: 16px; }
+  .btn-submit:hover:not(:disabled) { background: #145a32; }
+  .btn-voice { background: var(--warn); color: white; font-size: 16px; padding: 8px 16px; margin-top: 6px; }
+  .btn-voice.recording { background: var(--accent); animation: pulse 1s ease-in-out infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.7} }
+
+  #success-msg { display: none; background: var(--success); color: white; padding: 24px; border-radius: 10px; text-align: center; font-size: 21px; font-weight: bold; margin-bottom: 20px; }
+  #success-msg.show { display: block; }
+  .submit-area { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 24px; }
+  .submit-note { font-size: 16px; color: var(--subtext); margin-bottom: 16px; padding: 12px; background: var(--bg); border-radius: 6px; border-left: 3px solid var(--warn); }
+  .divider { border: none; border-top: 1px solid var(--border); margin: 10px 0 16px; }
+  #vital-inline-alert { margin-top: 12px; }
+  footer { text-align: center; font-size: 14px; color: var(--subtext); padding: 20px; border-top: 1px solid var(--border); margin-top: 32px; }
+
+  /* 算定根拠強調 */
+  .billing-note { background: #e8f4fd; border: 1px solid #2e86c1; border-radius: 6px; padding: 10px 14px; font-size: 15px; color: #1a5276; margin-top: 10px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="clinic-name">ちば内科診療所</div>
+  <h1>訪問診療　看護記録</h1>
+</header>
+
+<div class="container">
+
+  <div id="success-msg">
+    ✅ 記録を送信しました。<br>
+    <span style="font-size:17px; font-weight:normal; margin-top:8px; display:block;">PDFを生成しメール送信します。お疲れ様でした。</span>
+  </div>
+
+  <!-- 算定根拠チェックリスト -->
+  <div class="required-box">
+    <div class="rbox-title">📋 C005算定根拠　必須記載事項（保医発0305第4号）</div>
+    <ul>
+      <li>訪問時間（開始・終了）・訪問場所・訪問人数　→ ①基本情報で記録</li>
+      <li>通院困難の理由　→ ②通院困難の理由で記録</li>
+      <li>医師指示内容の要点　→ ⑥指示・申し送りで記録</li>
+      <li>看護・指導の目標と実施内容　→ ⑤所見・処置で記録</li>
+      <li>緊急訪問時：緊急求めの内容・指示・対応要点　→ ①報告区分＋⑥で記録</li>
+    </ul>
+  </div>
+
+  <form id="nurseForm">
+
+    <!-- ① 基本情報 -->
+    <div class="card">
+      <div class="card-title">① 基本情報<span class="subtitle">（算定根拠：訪問日時・訪問者・場所）</span></div>
+      <div class="row-2">
+        <div class="form-group">
+          <label>記録日<span class="req">必須</span></label>
+          <input type="date" id="visitDate" name="visitDate" required>
+        </div>
+        <div class="form-group">
+          <label>報告区分<span class="req">必須</span></label>
+          <select id="reportType" name="reportType" required>
+            <option value="">--- 選択 ---</option>
+            <option value="定期訪問">定期訪問</option>
+            <option value="緊急訪問">緊急訪問</option>
+            <option value="初回訪問">初回訪問</option>
+            <option value="退院直後訪問">退院直後訪問</option>
+            <option value="看取り対応">看取り対応</option>
+          </select>
+        </div>
+      </div>
+      <div class="row-3">
+        <div class="form-group">
+          <label>訪問開始時刻<span class="req">必須</span><span class="note">算定根拠</span></label>
+          <input type="time" id="visitTimeStart" name="visitTimeStart" required>
+        </div>
+        <div class="form-group">
+          <label>訪問終了時刻<span class="req">必須</span><span class="note">算定根拠</span></label>
+          <input type="time" id="visitTimeEnd" name="visitTimeEnd" required>
+        </div>
+        <div class="form-group">
+          <label>訪問人数<span class="req">必須</span><span class="note">算定根拠</span></label>
+          <select id="visitCount" name="visitCount" required>
+            <option value="">---</option>
+            <option value="1名">1名</option>
+            <option value="2名">2名（複数名加算）</option>
+            <option value="3名以上">3名以上</option>
+          </select>
+        </div>
+      </div>
+      <div class="row-2">
+        <div class="form-group">
+          <label>患者名<span class="req">必須</span></label>
+          <select id="patientName" name="patientName" required>
+            <option value="">--- 選択してください ---</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>担当看護師<span class="req">必須</span></label>
+          <select id="staffName" name="staffName" required>
+            <option value="">--- 選択してください ---</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>訪問場所<span class="req">必須</span><span class="note">算定根拠</span></label>
+        <div class="radio-group">
+          <label class="radio-item"><input type="radio" name="visitPlace" value="患者自宅"> 患者自宅</label>
+          <label class="radio-item"><input type="radio" name="visitPlace" value="高齢者施設"> 高齢者施設</label>
+          <label class="radio-item"><input type="radio" name="visitPlace" value="グループホーム"> グループホーム</label>
+          <label class="radio-item"><input type="radio" name="visitPlace" value="その他"> その他</label>
+        </div>
+      </div>
+
+      <!-- 緊急訪問時の追加記録 -->
+      <div id="emergency-section" style="display:none;">
+        <div style="background:#fdedec; border:1px solid #c0392b; border-radius:6px; padding:14px; margin-top:10px;">
+          <div style="font-weight:bold; color:#c0392b; margin-bottom:10px; font-size:17px;">⚠️ 緊急訪問加算算定根拠（必須記録）</div>
+          <div class="form-group">
+            <label>緊急求めの内容<span class="req">必須</span><span class="note">誰から・何時・どのような訴えか</span></label>
+            <textarea id="emergencyRequest" name="emergencyRequest" rows="2" placeholder="例：〇時〇分、患者家族より「発熱・呼吸苦あり」の連絡あり"></textarea>
+          </div>
+          <div class="form-group">
+            <label>医師の指示内容<span class="req">必須</span><span class="note">診療録記載と連動</span></label>
+            <textarea id="emergencyInstruction" name="emergencyInstruction" rows="2" placeholder="例：千葉医師より「訪問し状態確認、SpO2低下時は吸引実施」の指示"></textarea>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ② 通院困難の理由 -->
+    <div class="card">
+      <div class="card-title">② 通院困難の理由<span class="subtitle">（C005算定根拠：必須）</span></div>
+      <div class="form-group">
+        <label>通院困難の主な理由<span class="req">必須</span></label>
+        <div class="check-group">
+          <label class="check-item"><input type="checkbox" name="difficultyReason" value="寝たきり状態"> 寝たきり状態</label>
+          <label class="check-item"><input type="checkbox" name="difficultyReason" value="歩行困難"> 歩行困難</label>
+          <label class="check-item"><input type="checkbox" name="difficultyReason" value="認知症により外出困難"> 認知症により外出困難</label>
+          <label class="check-item"><input type="checkbox" name="difficultyReason" value="医療機器使用中"> 医療機器使用中</label>
+          <label class="check-item"><input type="checkbox" name="difficultyReason" value="呼吸不全"> 呼吸不全</label>
+          <label class="check-item"><input type="checkbox" name="difficultyReason" value="心不全"> 心不全</label>
+          <label class="check-item"><input type="checkbox" name="difficultyReason" value="独居・介護者なし"> 独居・介護者なし</label>
+          <label class="check-item"><input type="checkbox" name="difficultyReason" value="終末期"> 終末期</label>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>通院困難の状況詳細<span class="note">（具体的に記載すると算定根拠が強固になります）</span></label>
+        <textarea id="difficultyDetail" name="difficultyDetail" rows="2" placeholder="例：両下肢麻痺により自力での移動が困難。家族の介助でも外出に多大な負担を要する状態。"></textarea>
+      </div>
+    </div>
+
+    <!-- ③ バイタルサイン -->
+    <div class="card">
+      <div class="card-title">③ バイタルサイン</div>
+      <div class="vital-grid">
+        <div class="vital-item" id="vi-bp">
+          <label>血圧（収縮期）</label>
+          <input type="number" id="bpSys" name="bpSys" placeholder="120" value="120" oninput="checkVitals()" onchange="checkVitals()" onblur="checkVitals()">
+          <div class="unit">mmHg</div>
+        </div>
+        <div class="vital-item" id="vi-bpd">
+          <label>血圧（拡張期）</label>
+          <input type="number" id="bpDia" name="bpDia" placeholder="80" value="80" oninput="checkVitals()" onchange="checkVitals()" onblur="checkVitals()">
+          <div class="unit">mmHg</div>
+        </div>
+        <div class="vital-item" id="vi-pr">
+          <label>脈拍</label>
+          <input type="number" id="pulse" name="pulse" placeholder="72" value="72" oninput="checkVitals()" onchange="checkVitals()" onblur="checkVitals()">
+          <div class="unit">回/分</div>
+        </div>
+        <div class="vital-item" id="vi-spo2">
+          <label>SpO₂</label>
+          <input type="number" id="spo2" name="spo2" placeholder="98" value="98" oninput="checkVitals()" onchange="checkVitals()" onblur="checkVitals()">
+          <div class="unit">%</div>
+        </div>
+        <div class="vital-item" id="vi-temp">
+          <label>体温</label>
+          <input type="number" id="temp" name="temp" placeholder="36.5" step="0.1" value="36.5" oninput="checkVitals()" onchange="checkVitals()" onblur="checkVitals()">
+          <div class="unit">℃</div>
+        </div>
+        <div class="vital-item" id="vi-rr">
+          <label>呼吸数</label>
+          <input type="number" id="respRate" name="respRate" placeholder="16" value="16" oninput="checkVitals()" onchange="checkVitals()" onblur="checkVitals()">
+          <div class="unit">回/分</div>
+        </div>
+        <div class="vital-item" id="vi-bw">
+          <label>体重</label>
+          <input type="number" id="bodyWeight" name="bodyWeight" placeholder="55.0"step="0.1" value="50.0" >
+          <div class="unit">kg</div>
+        </div>
+        <div class="vital-item" id="vi-bs">
+          <label>血糖値</label>
+          <input type="number" id="bloodSugar" name="bloodSugar" placeholder="" oninput="checkVitals()" onchange="checkVitals()" onblur="checkVitals()">
+          <div class="unit">mg/dL</div>
+        </div>
+      </div>
+      <div id="vital-inline-alert"></div>
+    </div>
+
+    <!-- ④ 全身観察 -->
+    <div class="card">
+      <div class="card-title">④ 全身観察</div>
+      <div class="form-group">
+        <label>意識レベル</label>
+        <div class="radio-group">
+          <label class="radio-item"><input type="radio" name="consciousness" value="清明"> 清明</label>
+          <label class="radio-item"><input type="radio" name="consciousness" value="傾眠"> 傾眠</label>
+          <label class="radio-item"><input type="radio" name="consciousness" value="混濁"> 混濁</label>
+          <label class="radio-item"><input type="radio" name="consciousness" value="昏睡"> 昏睡</label>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>浮腫</label>
+        <div class="radio-group">
+          <label class="radio-item"><input type="radio" name="edema" value="なし"> なし</label>
+          <label class="radio-item"><input type="radio" name="edema" value="軽度"> 軽度（＋）</label>
+          <label class="radio-item"><input type="radio" name="edema" value="中等度"> 中等度（＋＋）</label>
+          <label class="radio-item"><input type="radio" name="edema" value="高度"> 高度（＋＋＋）</label>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>皮膚・褥瘡</label>
+        <div class="radio-group">
+          <label class="radio-item"><input type="radio" name="skin" value="異常なし"> 異常なし</label>
+          <label class="radio-item"><input type="radio" name="skin" value="発赤あり"> 発赤あり</label>
+          <label class="radio-item"><input type="radio" name="skin" value="褥瘡あり"> 褥瘡あり</label>
+          <label class="radio-item"><input type="radio" name="skin" value="悪化"> 悪化</label>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>呼吸状態</label>
+        <div class="radio-group">
+          <label class="radio-item"><input type="radio" name="respStatus" value="問題なし"> 問題なし</label>
+          <label class="radio-item"><input type="radio" name="respStatus" value="喘鳴あり"> 喘鳴あり</label>
+          <label class="radio-item"><input type="radio" name="respStatus" value="努力呼吸"> 努力呼吸</label>
+          <label class="radio-item"><input type="radio" name="respStatus" value="チアノーゼ"> チアノーゼ</label>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>食事・水分摂取</label>
+        <div class="radio-group">
+          <label class="radio-item"><input type="radio" name="nutrition" value="良好"> 良好</label>
+          <label class="radio-item"><input type="radio" name="nutrition" value="不良"> 不良</label>
+          <label class="radio-item"><input type="radio" name="nutrition" value="拒否"> 拒否</label>
+          <label class="radio-item"><input type="radio" name="nutrition" value="経管"> 経管栄養</label>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>排泄</label>
+        <div class="radio-group">
+          <label class="radio-item"><input type="radio" name="excretion" value="問題なし"> 問題なし</label>
+          <label class="radio-item"><input type="radio" name="excretion" value="便秘"> 便秘</label>
+          <label class="radio-item"><input type="radio" name="excretion" value="下痢"> 下痢</label>
+          <label class="radio-item"><input type="radio" name="excretion" value="尿閉"> 尿閉</label>
+          <label class="radio-item"><input type="radio" name="excretion" value="失禁"> 失禁</label>
+        </div>
+      </div>
+    </div>
+
+    <!-- ⑤ 実施内容・所見 -->
+    <div class="card">
+      <div class="card-title">⑤ 実施内容・所見<span class="subtitle">（算定根拠：看護・指導の内容）</span></div>
+
+      <div class="form-group">
+        <label>今回の看護・指導の目標<span class="req">必須</span><span class="note">算定根拠</span></label>
+        <div class="radio-group">
+          <label class="radio-item"><input type="radio" name="nursingGoal" value="病状安定・維持"> 病状安定・維持</label>
+          <label class="radio-item"><input type="radio" name="nursingGoal" value="増悪予防"> 増悪予防</label>
+          <label class="radio-item"><input type="radio" name="nursingGoal" value="褥瘡予防・処置"> 褥瘡予防・処置</label>
+          <label class="radio-item"><input type="radio" name="nursingGoal" value="終末期ケア"> 終末期ケア</label>
+          <label class="radio-item"><input type="radio" name="nursingGoal" value="リハビリ支援"> リハビリ支援</label>
+          <label class="radio-item"><input type="radio" name="nursingGoal" value="家族支援"> 家族支援</label>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>実施した処置・指導（複数選択可）</label>
+        <div class="check-group">
+          <label class="check-item"><input type="checkbox" name="procedure" value="バイタル測定"> バイタル測定</label>
+          <label class="check-item"><input type="checkbox" name="procedure" value="創傷処置"> 創傷処置</label>
+          <label class="check-item"><input type="checkbox" name="procedure" value="カテーテル管理"> カテーテル管理</label>
+          <label class="check-item"><input type="checkbox" name="procedure" value="吸引"> 吸引</label>
+          <label class="check-item"><input type="checkbox" name="procedure" value="経管栄養管理"> 経管栄養管理</label>
+          <label class="check-item"><input type="checkbox" name="procedure" value="服薬確認・内服管理"> 服薬確認・内服管理</label>
+          <label class="check-item"><input type="checkbox" name="procedure" value="点滴管理"> 点滴管理</label>
+          <label class="check-item"><input type="checkbox" name="procedure" value="血糖測定・インスリン管理"> 血糖測定・インスリン管理</label>
+          <label class="check-item"><input type="checkbox" name="procedure" value="体位変換・褥瘡予防"> 体位変換・褥瘡予防</label>
+          <label class="check-item"><input type="checkbox" name="procedure" value="清拭・入浴介助"> 清拭・入浴介助</label>
+          <label class="check-item"><input type="checkbox" name="procedure" value="リハビリ支援"> リハビリ支援</label>
+          <label class="check-item"><input type="checkbox" name="procedure" value="精神的ケア"> 精神的ケア</label>
+          <label class="check-item"><input type="checkbox" name="procedure" value="家族介護指導"> 家族介護指導</label>
+          <label class="check-item"><input type="checkbox" name="procedure" value="看取りケア"> 看取りケア</label>
+        </div>
+      </div>
+
+      <hr class="divider">
+
+      <div class="form-group">
+        <label>みなし訪問看護　算定項目（令和8年度改定）</label>
+        <div class="check-group">
+          <label class="check-item"><input type="checkbox" name="billing" value="在宅患者訪問看護・指導料"> 在宅患者訪問看護・指導料</label>
+          <label class="check-item"><input type="checkbox" name="billing" value="同一建物居住者訪問看護・指導料"> 同一建物居住者訪問看護・指導料</label>
+          <label class="check-item"><input type="checkbox" name="billing" value="複数名訪問看護加算"> 複数名訪問看護加算</label>
+          <label class="check-item"><input type="checkbox" name="billing" value="長時間訪問看護加算"> 長時間訪問看護加算</label>
+          <label class="check-item"><input type="checkbox" name="billing" value="緊急訪問看護加算"> 緊急訪問看護加算</label>
+          <label class="check-item"><input type="checkbox" name="billing" value="特別管理加算"> 特別管理加算</label>
+          <label class="check-item"><input type="checkbox" name="billing" value="ターミナルケア加算"> ターミナルケア加算</label>
+          <label class="check-item"><input type="checkbox" name="billing" value="退院時共同指導加算"> 退院時共同指導加算</label>
+          <label class="check-item"><input type="checkbox" name="billing" value="24時間対応体制加算"> 24時間対応体制加算</label>
+        </div>
+        <div class="billing-note">
+          💡 複数名加算：訪問人数2名以上を①で記録 ／ 長時間加算：開始・終了時刻から算出 ／ 緊急加算：①緊急求めの内容・指示を必ず記録
+        </div>
+      </div>
+
+      <hr class="divider">
+
+      <div class="form-group">
+        <label>今回訪問での観察・気づき・変化<span class="req">必須</span></label>
+        <textarea id="observation" name="observation" rows="4" placeholder="前回と比べての変化、患者の訴え、家族からの情報など。具体的に記載することで算定根拠が強固になります。"></textarea>
+        <button type="button" class="btn btn-voice" id="voiceBtn1" onclick="startVoice('observation','voiceBtn1')">🎤 音声入力</button>
+      </div>
+      <div class="form-group">
+        <label>実施した看護・指導の内容詳細<span class="req">必須</span><span class="note">算定根拠</span></label>
+        <textarea id="nursing" name="nursing" rows="4" placeholder="どのような看護・療養上の指導を実施したか具体的に記載してください。"></textarea>
+        <button type="button" class="btn btn-voice" id="voiceBtn2" onclick="startVoice('nursing','voiceBtn2')">🎤 音声入力</button>
+      </div>
+      <div class="form-group">
+        <label>本人・家族からの訴え・希望</label>
+        <textarea id="patientRequest" name="patientRequest" rows="2" placeholder="患者・家族の訴え、希望、質問など"></textarea>
+      </div>
+    </div>
+
+    <!-- ⑥ 指示・申し送り -->
+    <div class="card">
+      <div class="card-title">⑥ 医師指示・申し送り<span class="subtitle">（算定根拠：医師指示内容の要点）</span></div>
+      <div class="form-group">
+        <label>医師からの指示内容の要点<span class="req">必須</span><span class="note">診療録記載と連動・算定根拠</span></label>
+        <textarea id="doctorInstruction" name="doctorInstruction" rows="3" placeholder="例：千葉医師より「血圧管理継続、浮腫増悪時は連絡」の指示あり。服薬確認・内服指導を実施するよう指示。"></textarea>
+        <button type="button" class="btn btn-voice" id="voiceBtn3" onclick="startVoice('doctorInstruction','voiceBtn3')">🎤 音声入力</button>
+      </div>
+      <div class="form-group">
+        <label>次回訪問に向けた申し送り・継続観察項目</label>
+        <textarea id="handover" name="handover" rows="3" placeholder="次回確認すべき事項、継続観察項目、次回の看護目標など"></textarea>
+      </div>
+      <div class="form-group">
+        <label>STへの申し送り</label>
+        <textarea id="stHandover" name="stHandover" rows="2" placeholder="他職種・他機関への情報共有事項があれば記載"></textarea>
+      </div>
+    </div>
+
+    <!-- ⑦ 総合所見 -->
+    <div class="card">
+      <div class="card-title">⑦ 総合所見・申し送りサマリー</div>
+      <p style="font-size:17px; color:var(--subtext); margin-bottom:16px;">
+        入力内容をもとに総合所見のサマリーを作成します。内容を確認・修正のうえ送信してください。
+      </p>
+      <button type="button" class="btn btn-ai" id="aiBtn" onclick="runAI()">
+        📋 所見サマリーを作成する
+      </button>
+      <div id="ai-panel">
+        <div id="ai-loading" class="ai-loading" style="display:none;">
+          <div class="spinner"></div>
+          <span>所見サマリーを作成しています...</span>
+        </div>
+        <div id="ai-result" style="display:none;">
+          <div class="ai-header">
+            <span class="ai-badge" id="ai-badge">所見</span>
+            <span class="ai-title">訪問看護　総合所見サマリー</span>
+          </div>
+          <div class="ai-sec">
+            <div class="ai-sec-title">バイタル評価</div>
+            <div class="vital-tags" id="vital-tags"></div>
+            <div class="ai-content" id="ai-vital"></div>
+          </div>
+          <hr class="divider">
+          <div class="ai-sec">
+            <div class="ai-sec-title">総合所見</div>
+            <div class="ai-content" id="ai-summary"></div>
+          </div>
+          <hr class="divider">
+          <div class="ai-sec">
+            <div class="ai-sec-title">推奨される対応・申し送り</div>
+            <div class="ai-content" id="ai-action"></div>
+          </div>
+          <hr class="divider">
+          <div class="ai-sec">
+            <div class="ai-sec-title" style="color:var(--primary);">訪問看護指示書サマリー（次回更新用）</div>
+            <div class="ai-instr" id="ai-instr"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 送信 -->
+    <div class="submit-area">
+      <div class="submit-note">⚠️ 所見サマリーの内容を確認の上、送信してください。送信後は修正できません。</div>
+      <button type="button" class="btn btn-submit" id="submitBtn" onclick="submitForm()">
+        📤 記録を送信する
+      </button>
+    </div>
+
+  </form>
+</div>
+
+<footer>
+  作成：合同会社さんりくけせん　提供先：ちば内科診療所<br>
+  院長：千葉誠　TEL: 0192-22-8990
+</footer>
+
+<script>
+// =============================================
+// 設定
+// =============================================
+const GAS_URL = "https://script.google.com/macros/s/AKfycbwuk9RioHYgGTK-iarU3604sJaFUs0YzT8oM65uP1U45sFGzRam6MvMHX4s3mmoNMUg/exec";
+const ANTHROPIC_API_KEY = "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";
+
+// ★ 実際の患者名・スタッフ名に変更してください
+const PATIENTS = [
+  "古内 喜子","熊谷 トシ子","磯谷 千代子","新沼 ヤヨ子","仁木 富美子",
+  "佐藤 フサ子","新渡戸 エサオ","渡邊 孝也","新沼 好子","今野 タチ子",
+  "浅野 延之","平井 幾子","坂本 弘子","石橋 浩義","上野 泰久",
+  "今野 静子","金野 彌一","志田 トモ子","鈴木 啓二","瀧田 シツエ",
+  "田代 光子","千葉 計助","村上 輝子","今野 さと"
+];
+const STAFF = ["及川","小川","佐藤","水野"];
+
+// バイタル基準値
+const VR = {
+  bpSys:     { wL:90,  wH:160, aL:80,  aH:180 },
+  bpDia:     { wL:60,  wH:100, aL:50,  aH:110 },
+  pulse:     { wL:50,  wH:100, aL:40,  aH:120 },
+  spo2:      { wL:95,  wH:null,aL:90,  aH:null },
+  temp:      { wL:36.0,wH:37.4,aL:35.5,aH:38.0 },
+  respRate:  { wL:12,  wH:20,  aL:8,   aH:24   },
+  bloodSugar:{ wL:70,  wH:180, aL:60,  aH:250  }
+};
+const VITAL_EL_MAP = { bpSys:'vi-bp', bpDia:'vi-bpd', pulse:'vi-pr', spo2:'vi-spo2', temp:'vi-temp', respRate:'vi-rr', bloodSugar:'vi-bs' };
+const VITAL_LABEL  = { bpSys:'収縮期血圧', bpDia:'拡張期血圧', pulse:'脈拍', spo2:'SpO₂', temp:'体温', respRate:'呼吸数', bloodSugar:'血糖値' };
+
+// =============================================
+// 初期化
+// =============================================
+window.addEventListener('DOMContentLoaded', () => {
+  const today = new Date();
+  const pad = n => String(n).padStart(2,'0');
+  document.getElementById('visitDate').value =
+    `${today.getFullYear()}-${pad(today.getMonth()+1)}-${pad(today.getDate())}`;
+  document.getElementById('visitTimeStart').value =
+    `${pad(today.getHours())}:${pad(today.getMinutes())}`;
+
+  const pSel = document.getElementById('patientName');
+  PATIENTS.forEach(p => { const o=document.createElement('option'); o.value=o.textContent=p; pSel.appendChild(o); });
+  const sSel = document.getElementById('staffName');
+  STAFF.forEach(s => { const o=document.createElement('option'); o.value=o.textContent=s; sSel.appendChild(o); });
+
+  // ラジオ・チェックのスタイル
+  document.querySelectorAll('.radio-group input[type="radio"]').forEach(r => {
+    r.addEventListener('change', () => {
+      r.closest('.radio-group').querySelectorAll('.radio-item').forEach(i => i.classList.remove('selected'));
+      r.closest('.radio-item').classList.add('selected');
+    });
+  });
+  document.querySelectorAll('.check-group input[type="checkbox"]').forEach(c => {
+    c.addEventListener('change', () => c.closest('.check-item').classList.toggle('checked', c.checked));
+  });
+
+  // 緊急訪問時の追加セクション表示
+  document.getElementById('reportType').addEventListener('change', function() {
+    document.getElementById('emergency-section').style.display =
+      this.value === '緊急訪問' ? 'block' : 'none';
+  });
+});
+
+// =============================================
+// バイタルリアルタイムチェック
+// =============================================
+function checkVitals() {
+  const alerts=[], warns=[];
+  Object.keys(VR).forEach(key => {
+    const el = document.getElementById(key);
+    const vi = document.getElementById(VITAL_EL_MAP[key]);
+    if (!el || !vi) return;
+    vi.classList.remove('abnormal','warn-v');
+    if (!el.value) return;
+    const v = parseFloat(el.value), r = VR[key];
+    if ((r.aL!==null&&v<r.aL)||(r.aH!==null&&v>r.aH)) { alerts.push(VITAL_LABEL[key]); vi.classList.add('abnormal'); }
+    else if ((r.wL!==null&&v<r.wL)||(r.wH!==null&&v>r.wH)) { warns.push(VITAL_LABEL[key]); vi.classList.add('warn-v'); }
+  });
+  const d = document.getElementById('vital-inline-alert');
+  if (alerts.length) {
+    d.innerHTML = `<div style="margin-top:10px;background:#fdedec;border:1px solid #c0392b;border-radius:6px;padding:10px 14px;color:#c0392b;font-weight:bold;font-size:17px;">⚠️ 要注意バイタル：${alerts.join('、')}</div>`;
+  } else if (warns.length) {
+    d.innerHTML = `<div style="margin-top:10px;background:#fef9e7;border:1px solid #d68910;border-radius:6px;padding:10px 14px;color:#d68910;font-weight:bold;font-size:17px;">⚡ 確認推奨：${warns.join('、')}</div>`;
+  } else { d.innerHTML=''; }
+}
+
+// =============================================
+// フォームデータ収集
+// =============================================
+function collect() {
+  // テキスト・select・date・time用
+  const g = id => {
+    const el = document.getElementById(id);
+    if (!el) return '';
+    return el.value || '';
+  };
+  // number型input専用
+  const gn = id => {
+    const el = document.getElementById(id);
+    if (!el) return '';
+    // valueを直接取得（空文字・nullチェック）
+    const v = el.value;
+    if (v === '' || v === null || v === undefined) return '';
+    const n = parseFloat(v);
+    if (isNaN(n)) return '';
+    return String(n);
+  };
+  const r = nm => document.querySelector(`input[name="${nm}"]:checked`)?.value || '';
+  const c = nm => Array.from(document.querySelectorAll(`input[name="${nm}"]:checked`)).map(x=>x.value);
+  return {
+    visitDate: g('visitDate'), visitTimeStart: g('visitTimeStart'), visitTimeEnd: g('visitTimeEnd'),
+    visitCount: g('visitCount'), patientName: g('patientName'), staffName: g('staffName'),
+    visitPlace: r('visitPlace'), reportType: g('reportType'),
+    emergencyRequest: g('emergencyRequest'), emergencyInstruction: g('emergencyInstruction'),
+    difficultyReasons: c('difficultyReason'), difficultyDetail: g('difficultyDetail'),
+    bpSys: gn('bpSys'), bpDia: gn('bpDia'), pulse: gn('pulse'),
+    spo2: gn('spo2'), temp: gn('temp'), respRate: gn('respRate'),
+    bodyWeight: gn('bodyWeight'), bloodSugar: gn('bloodSugar'),
+    consciousness: r('consciousness'), edema: r('edema'),
+    skin: r('skin'), respStatus: r('respStatus'),
+    nutrition: r('nutrition'), excretion: r('excretion'),
+    nursingGoal: r('nursingGoal'),
+    procedures: c('procedure'), billings: c('billing'),
+    observation: g('observation'), nursing: g('nursing'),
+    patientRequest: g('patientRequest'),
+    doctorInstruction: g('doctorInstruction'),
+    handover: g('handover'), stHandover: g('stHandover')
+  };
+}
+
+// =============================================
+// バイタル情報構築
+// =============================================
+function buildVitalInfo(d) {
+  const items=[], alerts=[], warns=[];
+  const push = (key, label, val) => {
+    if (!val) return;
+    const v=parseFloat(val); if(isNaN(v)) return;
+    const r=VR[key];
+    if ((r.aL!==null&&v<r.aL)||(r.aH!==null&&v>r.aH)) { alerts.push(label); items.push({label,val,s:'alert'}); }
+    else if ((r.wL!==null&&v<r.wL)||(r.wH!==null&&v>r.wH)) { warns.push(label); items.push({label,val,s:'warn'}); }
+    else { items.push({label,val,s:'normal'}); }
+  };
+  push('bpSys','収縮期血圧',d.bpSys); push('bpDia','拡張期血圧',d.bpDia);
+  push('pulse','脈拍',d.pulse); push('spo2','SpO₂',d.spo2);
+  push('temp','体温',d.temp); push('respRate','呼吸数',d.respRate);
+  push('bloodSugar','血糖値',d.bloodSugar);
+  return { items, hasAlert:alerts.length>0, hasWarn:warns.length>0, alerts, warns };
+}
+
+// =============================================
+// Claude API 評価実行
+// =============================================
+async function runAI() {
+  // 手入力の値を確定させるため全inputのフォーカスを外す
+  document.querySelectorAll('input[type="number"]').forEach(el => el.blur());
+  await new Promise(resolve => setTimeout(resolve, 100));
+  const d = collect();
+  if (!d.patientName) { alert('患者名を選択してください。'); return; }
+
+  const panel=document.getElementById('ai-panel');
+  const loading=document.getElementById('ai-loading');
+  const result=document.getElementById('ai-result');
+  const btn=document.getElementById('aiBtn');
+  panel.className='show'; loading.style.display='flex'; result.style.display='none';
+  btn.disabled=true; btn.textContent='評価中...';
+
+  const vi = buildVitalInfo(d);
+  const visitTime = d.visitTimeStart && d.visitTimeEnd
+    ? `${d.visitTimeStart}〜${d.visitTimeEnd}` : d.visitTimeStart || '未記録';
+
+  const systemPrompt = `あなたはちば内科診療所の訪問看護記録をサポートするシステムです。
+看護師が記録した内容をもとに、総合所見サマリーを作成してください。
+表現は看護師・医師が記録として使える客観的・事実的な文体にしてください。
+批判的・指摘的な表現は使わず、記録された内容を整理・要約する形で記載してください。
+以下のJSON形式のみで回答してください。前置きや説明は不要です。
+
+{
+  "vitalStatus": "normal または warn または alert",
+  "vitalComment": "バイタルサインの状態（記録された値を事実として記載、200字以内）",
+  "summary": "今回の訪問における患者状態・実施内容の総合所見（記録内容を客観的に整理、300字以内）",
+  "action": "次回訪問への申し送り事項（箇条書き3〜5項目、各項目改行区切り）",
+  "billingNote": "算定項目と実施内容の確認（充足している点を中心に記載、150字以内）",
+  "instructionSummary": "訪問看護指示書更新用サマリー（主病名・病状・通院困難理由・留意事項・処置内容、200字以内）"
+}`;
+
+  const userPrompt = `【訪問記録】
+患者：${d.patientName}　訪問日：${d.visitDate}　訪問時間：${visitTime}
+担当看護師：${d.staffName}　訪問場所：${d.visitPlace||'未記録'}　訪問人数：${d.visitCount||'未記録'}
+報告区分：${d.reportType||'未記録'}
+
+【通院困難の理由（算定根拠）】
+${d.difficultyReasons.join('・')||'未記録'}
+${d.difficultyDetail ? '詳細：'+d.difficultyDetail : ''}
+
+【バイタルサイン】
+血圧：${d.bpSys ? d.bpSys+'/' + d.bpDia + ' mmHg' : '未測定'}　脈拍：${d.pulse ? d.pulse+' 回/分' : '未測定'}
+SpO₂：${d.spo2 ? d.spo2+'%' : '未測定'}　体温：${d.temp ? d.temp+'℃' : '未測定'}　呼吸数：${d.respRate ? d.respRate+' 回/分' : '未測定'}
+体重：${d.bodyWeight ? d.bodyWeight+' kg' : '未測定'}　血糖値：${d.bloodSugar ? d.bloodSugar+' mg/dL' : '未測定'}
+
+【全身観察】
+意識：${d.consciousness||'未記録'}　浮腫：${d.edema||'未記録'}　皮膚：${d.skin||'未記録'}
+呼吸状態：${d.respStatus||'未記録'}　栄養：${d.nutrition||'未記録'}　排泄：${d.excretion||'未記録'}
+
+【今回の看護目標】${d.nursingGoal||'未記録'}
+【実施処置】${d.procedures.join('・')||'なし'}
+【算定項目】${d.billings.join('・')||'なし'}
+
+【観察・気づき・変化】${d.observation||'なし'}
+【看護・指導の実施内容】${d.nursing||'なし'}
+【患者・家族の訴え】${d.patientRequest||'なし'}
+【医師指示内容の要点】${d.doctorInstruction||'未記録'}
+【申し送り】${d.handover||'なし'}
+${d.reportType==='緊急訪問' ? `【緊急求めの内容】${d.emergencyRequest||'未記録'}\n【緊急時医師指示】${d.emergencyInstruction||'未記録'}` : ''}
+
+上記を評価しJSONで回答してください。`;
+
+  try {
+    const res = await fetch("https://api.anthropic.com/v1/messages", {
+      method:"POST", headers:{"Content-Type":"application/json","x-api-key":ANTHROPIC_API_KEY,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},
+      body: JSON.stringify({ model:"claude-sonnet-4-5", max_tokens:1000, system:systemPrompt, messages:[{role:"user",content:userPrompt}] })
+    });
+    const data = await res.json();
+    const text = data.content?.find(c=>c.type==='text')?.text || '';
+    let parsed;
+    try { parsed = JSON.parse(text.replace(/```json\n?|```/g,'').trim()); }
+    catch(e) { parsed = fallbackEval(d, vi); }
+    renderResult(parsed, vi);
+  } catch(err) {
+    renderResult(fallbackEval(d, vi), vi);
+  } finally {
+    loading.style.display='none'; result.style.display='block';
+    btn.disabled=false; btn.textContent='🔄 所見サマリーを再作成する';
+    panel.scrollIntoView({behavior:'smooth',block:'nearest'});
+  }
+}
+
+// =============================================
+// フォールバック評価
+// =============================================
+function fallbackEval(d, vi) {
+  const status = vi.hasAlert?'alert':vi.hasWarn?'warn':'normal';
+  const procs = d.procedures.join('・')||'記録なし';
+  const diffStr = d.difficultyReasons.join('・')||'未記録';
+  const missingItems = [];
+  if (!d.visitTimeStart) missingItems.push('訪問開始時刻');
+  if (!d.visitTimeEnd)   missingItems.push('訪問終了時刻');
+  if (!d.visitCount)     missingItems.push('訪問人数');
+  if (!d.visitPlace)     missingItems.push('訪問場所');
+  if (!d.difficultyReasons.length) missingItems.push('通院困難の理由');
+  if (!d.doctorInstruction) missingItems.push('医師指示内容');
+  if (!d.nursing)        missingItems.push('看護実施内容詳細');
+  return {
+    vitalStatus: status,
+    vitalComment: vi.hasAlert
+      ? `要注意バイタルが検出されました（${vi.alerts.join('、')}）。速やかに院長に報告してください。`
+      : vi.hasWarn ? `確認推奨：${vi.warns.join('、')}。経過観察を継続してください。`
+      : 'バイタルサインは概ね基準値内で安定しています。',
+    summary: `${d.patientName}（${d.visitDate} ${d.visitTimeStart||''}〜${d.visitTimeEnd||''}、担当：${d.staffName}）。意識：${d.consciousness||'未記録'}、浮腫：${d.edema||'未記録'}。処置：${procs}。`,
+    action: `・次回訪問時にバイタルの継続観察を行う\n・${d.handover||'特記申し送りなし'}\n・変化があれば速やかに院長へ報告する`,
+    billingNote: missingItems.length
+      ? `⚠️ 算定根拠として以下の記録が不足しています：${missingItems.join('、')}。補記してください。`
+      : '算定根拠となる必須項目の記載を確認しました。',
+    instructionSummary: `患者：${d.patientName}　訪問日：${d.visitDate}\n通院困難理由：${diffStr}\n処置：${procs}\n観察所見：${d.observation?.substring(0,80)||'なし'}`
+  };
+}
+
+// =============================================
+// 結果描画
+// =============================================
+function renderResult(p, vi) {
+  console.log('バイタルデータ:', vi.items);
+  const panel=document.getElementById('ai-panel');
+  const badge=document.getElementById('ai-badge');
+  panel.className='show';
+  if (p.vitalStatus==='alert') { panel.classList.add('alert-mode'); badge.className='ai-badge alert'; badge.textContent='⚠️ 要確認'; }
+  else if (p.vitalStatus==='warn') { panel.classList.add('warn-mode'); badge.className='ai-badge warn'; badge.textContent='⚡ 確認'; }
+  else { badge.className='ai-badge'; badge.textContent='所見'; }
+
+  const tags=document.getElementById('vital-tags');
+  tags.innerHTML='';
+  vi.items.forEach(item => {
+    const t=document.createElement('span');
+    t.className=`vtag ${item.s}`;
+    t.textContent=`${item.s==='alert'?'⚠️':item.s==='warn'?'⚡':'✅'} ${item.label}：${item.val}`;
+    tags.appendChild(t);
+  });
+  document.getElementById('ai-vital').textContent   = p.vitalComment||'';
+  document.getElementById('ai-summary').textContent = p.summary||'';
+  document.getElementById('ai-action').textContent  = p.action||'';
+
+  // 算定根拠チェックコメントを追記
+  const actionEl = document.getElementById('ai-action');
+  if (p.billingNote) {
+    actionEl.textContent = (p.action||'') + '\n\n📋 算定根拠確認：\n' + p.billingNote;
+  }
+  document.getElementById('ai-instr').textContent = p.instructionSummary||'';
+}
+
+// =============================================
+// フォーム送信（GAS WebApp）
+// =============================================
+async function submitForm() {
+  const d = collect();
+  if (!d.visitDate || !d.patientName || !d.staffName) {
+    alert('必須項目（記録日・患者名・担当看護師）を入力してください。'); return;
+  }
+  if (!d.visitTimeStart || !d.visitTimeEnd) {
+    alert('訪問開始・終了時刻は算定根拠として必須です。入力してください。'); return;
+  }
+  if (!d.visitPlace) {
+    alert('訪問場所は算定根拠として必須です。選択してください。'); return;
+  }
+  if (!d.difficultyReasons.length) {
+    alert('通院困難の理由は算定根拠として必須です。選択してください。'); return;
+  }
+  if (!d.doctorInstruction) {
+    if (!confirm('医師指示内容が未入力です。算定根拠として重要です。このまま送信しますか？')) return;
+  }
+  if (!document.getElementById('ai-summary').textContent) {
+    if (!confirm('所見サマリーが未作成です。このまま送信しますか？')) return;
+  }
+
+  const btn=document.getElementById('submitBtn');
+  btn.disabled=true; btn.textContent='送信中...';
+
+  const payload = {
+    ...d,
+    difficultyReasons: d.difficultyReasons.join('・'),
+    procedures: d.procedures.join('・'),
+    billings:   d.billings.join('・'),
+    aiVital:    document.getElementById('ai-vital')?.textContent   || '',
+    aiSummary:  document.getElementById('ai-summary')?.textContent || '',
+    aiAction:   document.getElementById('ai-action')?.textContent  || '',
+    aiInstr:    document.getElementById('ai-instr')?.textContent   || '',
+    timestamp:  new Date().toISOString()
+  };
+
+  try {
+    // GASのdoGetにGETパラメータで送信
+    // データを小さくするため必要最小限のみ送信
+    const minPayload = {
+      patientName:  payload.patientName,
+      visitDate:    payload.visitDate,
+      visitTimeStart: payload.visitTimeStart,
+      visitTimeEnd:   payload.visitTimeEnd,
+      visitCount:   payload.visitCount,
+      visitPlace:   payload.visitPlace,
+      staffName:    payload.staffName,
+      reportType:   payload.reportType,
+      bpSys:        payload.bpSys,
+      bpDia:        payload.bpDia,
+      pulse:        payload.pulse,
+      spo2:         payload.spo2,
+      temp:         payload.temp,
+      respRate:     payload.respRate,
+      bodyWeight:   payload.bodyWeight,
+      bloodSugar:   payload.bloodSugar,
+      consciousness: payload.consciousness,
+      edema:        payload.edema,
+      skin:         payload.skin,
+      respStatus:   payload.respStatus,
+      nutrition:    payload.nutrition,
+      excretion:    payload.excretion,
+      nursingGoal:  payload.nursingGoal,
+      difficultyReasons: payload.difficultyReasons,
+      procedures:   payload.procedures,
+      billings:     payload.billings,
+      observation:  (payload.observation||'').substring(0,200),
+      nursing:      (payload.nursing||'').substring(0,200),
+      doctorInstruction: (payload.doctorInstruction||'').substring(0,200),
+      handover:     (payload.handover||'').substring(0,100),
+      aiSummary:    (payload.aiSummary||'').substring(0,300),
+      aiAction:     (payload.aiAction||'').substring(0,200),
+      aiInstr:      (payload.aiInstr||'').substring(0,200),
+      aiVital:      (payload.aiVital||'').substring(0,200),
+    };
+    const encoded = encodeURIComponent(JSON.stringify(minPayload));
+    const gasUrl = GAS_URL + '?method=post&payload=' + encoded;
+    
+    const img = new Image();
+    img.src = gasUrl;
+    
+    document.getElementById('success-msg').classList.add('show');
+    document.getElementById('nurseForm').style.display='none';
+    window.scrollTo({top:0,behavior:'smooth'});
+  } catch(err) {
+    alert('送信エラーが発生しました。\n\n'+err.message);
+    btn.disabled=false; btn.textContent='📤 記録を送信する';
+  }
+}
+
+// =============================================
+// 音声入力
+// =============================================
+let recognition=null;
+function startVoice(targetId,btnId) {
+  const SpeechRec=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if (!SpeechRec) { alert('お使いのブラウザは音声入力に対応していません。Chrome/Safariをご利用ください。'); return; }
+  if (recognition) { recognition.stop(); recognition=null; }
+  recognition=new SpeechRec();
+  recognition.lang='ja-JP'; recognition.continuous=false; recognition.interimResults=false;
+  const btn=document.getElementById(btnId);
+  btn.classList.add('recording'); btn.textContent='⏹ 停止';
+  recognition.onresult=e=>{ const txt=e.results[0][0].transcript; const el=document.getElementById(targetId); el.value=(el.value?el.value+'\n':'')+txt; };
+  recognition.onend=()=>{ btn.classList.remove('recording'); btn.textContent='🎤 音声入力'; recognition=null; };
+  recognition.onerror=()=>{ btn.classList.remove('recording'); btn.textContent='🎤 音声入力'; recognition=null; };
+  recognition.start();
+}
+</script>
+</body>
+</html>
